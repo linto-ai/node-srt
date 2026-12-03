@@ -160,10 +160,11 @@ class SRTServer extends EventEmitter {
 
   async dispose() {
     clearTimeout(this._pollEventsTimer);
-    await this._asyncSrt.close(this.socket);
-    this.socket = null;
-    const res = await this._asyncSrt.dispose();
+    const asyncSrt = this._asyncSrt;
     this._asyncSrt = null;
+    await asyncSrt.close(this.socket);
+    this.socket = null;
+    const res = await asyncSrt.dispose();
     this.emit('disposed');
     return res;
   }
@@ -303,6 +304,7 @@ class SRTServer extends EventEmitter {
    */
   async _pollEvents() {
     const events = await this._asyncSrt.epollUWait(this.epid, EPOLLUWAIT_TIMEOUT_MS);
+    if (!this._asyncSrt) return;
     events.forEach((event) => {
       if (event.socket !== this.socket) {
         this._handleEvent(event);
