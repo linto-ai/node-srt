@@ -171,11 +171,18 @@ Napi::Value NodeSRT::Accept(const Napi::CallbackInfo& info) {
   int addr_size = sizeof (sockaddr_in);
 
   int their_fd = srt_accept(socketValue, (struct sockaddr *)&their_addr, &addr_size);
+  if (their_fd == SRT_INVALID_SOCK && srt_getlasterror(NULL) == SRT_EASYNCRCV) {
+    return Napi::Number::New(env, SRT_INVALID_SOCK);
+  }
   if (their_fd == SRT_INVALID_SOCK) {
     srt_close(socketValue);
     socketValue = Napi::Number::New(env, SRT_INVALID_SOCK);
     Napi::Error::New(env, srt_getlasterror_str()).ThrowAsJavaScriptException();
     return Napi::Number::New(env, SRT_ERROR);
+  }
+  if (info.Length() > 1 && info[1].IsBoolean()) {
+    bool rcvSyn = info[1].As<Napi::Boolean>();
+    srt_setsockflag(their_fd, SRTO_RCVSYN, &rcvSyn, sizeof(rcvSyn));
   }
   // srt_close(socketValue);
   socketValue = Napi::Number::New(env, SRT_INVALID_SOCK);
