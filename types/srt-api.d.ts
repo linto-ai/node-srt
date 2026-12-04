@@ -148,7 +148,7 @@ export class SRT {
    * @param socket
    * @returns File descriptor of incoming connection pipe
    */
-  accept(socket: number): SRTFileDescriptor
+  accept(socket: number, rcvSyn?: boolean): SRTFileDescriptor
 
   /**
    *

@@ -44,7 +44,7 @@ export class AsyncSRT extends EventEmitter {
    * @param socket
    * @returns File descriptor of incoming connection pipe
    */
-  accept(socket: number, callback?: AsyncSRTCallback<SRTFileDescriptor>): Promise<SRTFileDescriptor>
+  accept(socket: number, callback?: AsyncSRTCallback<SRTFileDescriptor>, useTimeout?: boolean, timeoutMs?: number, rcvSyn?: boolean): Promise<SRTFileDescriptor>
 
   /**
    *

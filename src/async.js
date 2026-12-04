@@ -188,8 +188,9 @@ class AsyncSRT extends EventEmitter {
    *
    * @param {number} socket
    */
-  accept(socket, callback, useTimeout = false, timeoutMs = AsyncSRT.TimeoutMs) {
-    return this._createAsyncWorkPromise("accept", [socket], callback, useTimeout, timeoutMs);
+  accept(socket, callback, useTimeout = false, timeoutMs = AsyncSRT.TimeoutMs, rcvSyn) {
+    const args = rcvSyn === undefined ? [socket] : [socket, rcvSyn];
+    return this._createAsyncWorkPromise("accept", args, callback, useTimeout, timeoutMs);
   }
 
   /**

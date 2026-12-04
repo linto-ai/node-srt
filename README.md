@@ -51,7 +51,7 @@ class SRT {
   bind(socket:Number, address:String, port:Number): result:Number
   listen(socket:Number, backlog:Number): result:Number
   connect(socket:Number, host:String, port:Number): result:Number
-  accept(socket:Number): fileDescriptor:Number
+  accept(socket:Number, rcvSyn?:Boolean): fileDescriptor:Number
   close(socket:Number): result:Number
   read(socket:Number, chunkSize:Number): chunk:Buffer
   write(socket:Number, chunk:Buffer): result:Number

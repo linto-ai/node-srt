@@ -154,16 +154,18 @@ class SRTServer extends EventEmitter {
 
     this._pollEventsTimer = null;
     this._accepting = false;
+    this._acceptedRcvSyn = true;
     this._asyncSrt = new AsyncSRT();
     this._connectionMap = {};
   }
 
   async dispose() {
     clearTimeout(this._pollEventsTimer);
-    await this._asyncSrt.close(this.socket);
-    this.socket = null;
-    const res = await this._asyncSrt.dispose();
+    const asyncSrt = this._asyncSrt;
     this._asyncSrt = null;
+    await asyncSrt.close(this.socket);
+    this.socket = null;
+    const res = await asyncSrt.dispose();
     this.emit('disposed');
     return res;
   }
@@ -188,6 +190,11 @@ class SRTServer extends EventEmitter {
    */
   async open() {
     let result;
+    this._acceptedRcvSyn = await this._asyncSrt.getSockOpt(this.socket, SRT.SRTO_RCVSYN);
+    result = await this._asyncSrt.setSockOpt(this.socket, SRT.SRTO_RCVSYN, false);
+    if (result === SRT.ERROR) {
+      throw new Error('SRT.setSockOpt(SRTO_RCVSYN) failed');
+    }
     result = await this._asyncSrt.bind(this.socket, this.address, this.port);
     if (result === SRT.ERROR) {
       throw new Error('SRT.bind() failed');
@@ -259,7 +266,8 @@ class SRTServer extends EventEmitter {
     if (event.socket === this.socket) {
 
       if (status === SRT.SRTS_LISTENING) {
-        const fd = await this._asyncSrt.accept(this.socket);
+        const fd = await this._asyncSrt.accept(this.socket, undefined, false, undefined, this._acceptedRcvSyn);
+        if (fd === SRT.INVALID_SOCK) return;
         // no need to await the epoll subscribe result before continuing
         this._asyncSrt.epollAddUsock(this.epid, fd, SRT.EPOLL_IN | SRT.EPOLL_ERR);
         debug("Accepted client connection with file-descriptor:", fd);
@@ -303,6 +311,7 @@ class SRTServer extends EventEmitter {
    */
   async _pollEvents() {
     const events = await this._asyncSrt.epollUWait(this.epid, EPOLLUWAIT_TIMEOUT_MS);
+    if (!this._asyncSrt) return;
     events.forEach((event) => {
       if (event.socket !== this.socket) {
         this._handleEvent(event);
